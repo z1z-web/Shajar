@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5" />
-  <meta name="theme-color" content="#0f3d2e" />
-  <title>شجرتي — تطبيق العائلة التفاعلي</title>
+  <meta name="theme-color" content="#102a21" />
+  <title>شجرتي — سجل العائلة</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -14,22 +14,27 @@
       <div class="brand-mark" aria-hidden="true">🌳</div>
       <div>
         <h1 id="appTitle">شجرتي</h1>
-        <p id="appSubtitle" class="muted">شجرة العائلة التفاعلية</p>
+        <p id="appSubtitle" class="muted">سجل العائلة التفاعلي</p>
       </div>
     </div>
+
     <nav class="nav-tabs" role="tablist">
       <button class="tab active" data-tab="tree">الشجرة</button>
-      <button class="tab" data-tab="people">الأشخاص</button>
-      <button class="tab" data-tab="smart">إضافة ذكية</button>
-      <button class="tab" data-tab="owner">المنشئ والإعدادات</button>
-      <button class="tab" data-tab="about">عن المشروع</button>
+      <button class="tab" data-tab="people">الأفراد</button>
+      <button class="tab" data-tab="import">استيراد الأنساب</button>
+      <button class="tab" data-tab="owner">إدارة السجل</button>
+      <button class="tab" data-tab="about">عن السجل</button>
     </nav>
+
     <div class="topbar-actions">
-      <button id="btnPresentation" class="btn ghost" title="وضع العرض العائلي">عرض</button>
+      <button id="btnMode" class="btn accent" title="تبديل بين عرض العائلة ووضع الإدارة">وضع الإدارة</button>
+      <button id="btnPresentation" class="btn ghost" title="وضع العرض">عرض</button>
       <button id="btnUndo" class="btn ghost" disabled title="تراجع">تراجع</button>
       <button id="btnRedo" class="btn ghost" disabled title="إعادة">إعادة</button>
     </div>
   </header>
+
+  <div id="modeBanner" class="mode-banner"></div>
 
   <main class="container">
     <!-- TAB 1: TREE -->
@@ -44,7 +49,7 @@
         <div class="toolbar-group">
           <select id="relA" class="select" aria-label="الشخص الأول"></select>
           <select id="relB" class="select" aria-label="الشخص الثاني"></select>
-          <button id="btnRel" class="btn primary">صلة القرابة</button>
+          <button id="btnRel" class="btn primary">كشف القرابة</button>
         </div>
         <div class="toolbar-group">
           <button id="btnZoomIn" class="btn ghost">+</button>
@@ -56,9 +61,9 @@
       <div id="relBanner" class="rel-banner hidden"></div>
 
       <div id="canvasWrap" class="canvas-wrap">
-        <svg id="treeSvg" viewBox="0 0 1400 820" role="img" aria-label="مخطط شجرة العائلة">
+        <svg id="treeSvg" viewBox="0 0 1600 920" role="img" aria-label="مخطط شجرة العائلة">
           <defs>
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
               <feGaussianBlur stdDeviation="4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
@@ -67,35 +72,34 @@
             </filter>
           </defs>
           <g id="viewport">
+            <g id="spousesLayer"></g>
             <g id="linksLayer"></g>
             <g id="nodesLayer"></g>
           </g>
         </svg>
       </div>
 
-      <div id="lineageBar" class="lineage-bar">
-        <span class="muted">اختر شخصاً من الشجرة أو القائمة لإظهار مسار اتصاله بالجد الأكبر.</span>
-      </div>
+      <div id="lineageBar" class="lineage-bar"></div>
     </section>
 
     <!-- TAB 2: PEOPLE -->
     <section id="tab-people" class="panel">
       <div class="toolbar">
         <input id="searchInput" class="input" type="search" placeholder="ابحث بالاسم أو اللقب أو السيرة..." />
-        <button id="btnAddPerson" class="btn primary">+ إضافة شخص</button>
+        <button id="btnAddPerson" class="btn primary admin-only">+ إضافة فرد</button>
       </div>
       <div id="peopleGrid" class="people-grid"></div>
     </section>
 
-    <!-- TAB 3: SMART IMPORT -->
-    <section id="tab-smart" class="panel">
+    <!-- TAB 3: IMPORT -->
+    <section id="tab-import" class="panel">
       <div class="card">
-        <h2>الإضافة الذكية السريعة (محلي + BYOK اختياري)</h2>
-        <p class="muted">اكتب أو الصق سلسلة نسب أو فقرة عائلية. المحرك المحلي يفصل الأسماء فوراً، ويمكنك تفعيل تحليل AI اختياري عبر مفتاحك الخاص (لا يُرفع إلى GitHub).</p>
-        <textarea id="smartText" class="textarea" rows="5" placeholder="مثال: أحمد بن محمد بن علي بن حسين، أبناؤه: خالد وسارة وعبدالله"></textarea>
+        <h2>استيراد الأنساب والذرية بكتابة مباشرة</h2>
+        <p class="muted">اكتب سلسلة نسب أو فقرة فيها الأبناء والبنات والزوجة مباشرة. لن تُجبر على إنشاء كل شخص يدوياً قبل ربطه.</p>
+        <textarea id="smartText" class="textarea" rows="5" placeholder="مثال: أحمد بن محمد بن علي، زوجته: فاطمة، أبناؤه: خالد، عبدالله، بناته: سارة، نورة"></textarea>
         <div class="toolbar">
-          <button id="btnParseLocal" class="btn primary">تحليل محلي بمعاينة</button>
-          <button id="btnParseAI" class="btn ghost">تحليل بالذكاء الاصطناعي (BYOK)</button>
+          <button id="btnParseLocal" class="btn primary">تحليل ومعاينة</button>
+          <button id="btnParseAI" class="btn ghost">مساعد خارجي (اختياري)</button>
           <button id="btnLoadSample" class="btn ghost">تجربة عينة</button>
         </div>
         <div id="smartStatus" class="muted"></div>
@@ -107,14 +111,14 @@
     <section id="tab-owner" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h2>بيانات المنشئ ووصف المشروع</h2>
+          <h2>بيانات المنشئ ووصف السجل</h2>
           <label class="field">اسم المنشئ
             <input id="ownerName" class="input" type="text" />
           </label>
           <label class="field">الصفة / اللقب
             <input id="ownerRole" class="input" type="text" />
           </label>
-          <label class="field">رقم واتساب لاستقبال طلبات التعديل (مثال: 966500000000)
+          <label class="field">رقم واتساب لاستقبال التعديلات (مثال: 966500000000)
             <input id="ownerWhatsapp" class="input" type="text" dir="ltr" />
           </label>
           <label class="field">عنوان الشجرة
@@ -124,16 +128,16 @@
             <textarea id="treeDescInput" class="textarea" rows="3"></textarea>
           </label>
           <div class="toolbar">
-            <button id="btnSaveOwner" class="btn primary">حفظ بيانات المنشئ</button>
-            <button id="btnResetOwner" class="btn ghost">تراجع للوضع الافتراضي</button>
+            <button id="btnSaveOwner" class="btn primary">حفظ البيانات</button>
+            <button id="btnResetOwner" class="btn ghost">استعادة الافتراضي</button>
           </div>
         </div>
 
         <div class="card">
-          <h2>إعدادات العرض والخصوصية والذكاء الاصطناعي</h2>
+          <h2>إعدادات العرض والنسخ الاحتياطي</h2>
           <label class="check">
             <input id="showWomen" type="checkbox" checked />
-            إظهار النساء افتراضياً في الشجرة والقوائم
+            إظهار النساء افتراضياً
           </label>
           <label class="check">
             <input id="showSpouses" type="checkbox" checked />
@@ -141,14 +145,14 @@
           </label>
           <label class="check">
             <input id="motionEnabled" type="checkbox" checked />
-            تفعيل الموشن وإبراز المسارات
+            تفعيل إبراز المسارات والحركة
           </label>
           <hr class="sep" />
-          <label class="field">مفتاح Gemini API (اختياري — يُحفظ محلياً في هذا المتصفح فقط)
+          <label class="field">مفتاح Gemini API (اختياري — محلي فقط)
             <input id="byokKey" class="input" type="password" dir="ltr" placeholder="AIza..." />
           </label>
           <div class="toolbar">
-            <button id="btnExportJson" class="btn">تصدير نسخة احتياطية JSON</button>
+            <button id="btnExportJson" class="btn">تصدير JSON</button>
             <label class="btn ghost">استيراد JSON
               <input id="importJsonFile" type="file" accept="application/json" hidden />
             </label>
@@ -161,11 +165,11 @@
     <!-- TAB 5: ABOUT -->
     <section id="tab-about" class="panel">
       <div class="card">
-        <h2 id="aboutTitle">عن المشروع</h2>
+        <h2 id="aboutTitle">عن السجل</h2>
         <p id="aboutDesc"></p>
         <p class="muted" id="aboutOwner"></p>
         <div class="notice">
-          <strong>الشفافية الهندسية:</strong> هذا التطبيق يعمل محلياً على GitHub Pages. التحليل الافتراضي للأنساب محلي بالكامل، وخيار الذكاء الاصطناعي الخارجي (BYOK) اختياري ولا يُخزَّن في المستودع.
+          <strong>الفرق بين ما يراه القارئ وما يراه المدير:</strong> القارئ يرى الشجرة والبحث وكشف القرابة وزر اقتراح التعديل عبر واتساب فقط. المدير يملك إضافة الأبناء والبنات بالأسماء، وربط الأب/الأم/الزوج بالاسم مباشرة، والتعديل والحذف والتراجع.
         </div>
       </div>
     </section>
@@ -175,50 +179,80 @@
   <dialog id="personModal" class="modal">
     <form method="dialog" class="modal-card" id="personForm">
       <div class="modal-head">
-        <h3 id="modalTitle">تفاصيل الشخص</h3>
+        <h3 id="modalTitle">بيانات الفرد</h3>
         <button type="button" id="closeModal" class="btn ghost">✕</button>
       </div>
       <input type="hidden" id="pId" />
+
+      <div class="photo-row">
+        <img id="pPhotoPreview" class="avatar-lg" alt="صورة الفرد" src="" />
+        <div class="photo-controls admin-only">
+          <label class="btn sm">رفع صورة
+            <input id="pPhotoFile" type="file" accept="image/*" hidden />
+          </label>
+          <input id="pPhotoUrl" class="input sm-input" type="text" placeholder="أو رابط صورة مباشر..." />
+          <button type="button" id="btnClearPhoto" class="btn sm ghost">إزالة الصورة</button>
+        </div>
+      </div>
+
       <label class="field">الاسم الكامل
         <input id="pName" class="input" required />
       </label>
+
       <div class="grid-2">
         <label class="field">الجنس
-          <select id="pGender" class="select">
+          <select id="pGender" class="select full">
             <option value="M">ذكر</option>
             <option value="F">أنثى</option>
           </select>
         </label>
-        <label class="field">الأب
-          <select id="pFather" class="select"></select>
+        <label class="field">الأب (اختر أو اكتب اسماً جديداً)
+          <input id="pFatherName" class="input" list="maleList" placeholder="اكتب اسم الأب..." />
         </label>
-        <label class="field">الأم
-          <select id="pMother" class="select"></select>
+        <label class="field">الأم (اختر أو اكتب اسماً جديداً)
+          <input id="pMotherName" class="input" list="femaleList" placeholder="اكتب اسم الأم..." />
         </label>
-        <label class="field">الزوج / الزوجة
-          <select id="pSpouse" class="select"></select>
+        <label class="field">الزوج / الزوجة (اختر أو اكتب اسماً جديداً)
+          <input id="pSpouseName" class="input" list="peopleList" placeholder="اكتب اسم الزوج/الزوجة..." />
         </label>
       </div>
+
+      <div class="admin-only quick-kids">
+        <label class="field">إضافة أبناء دفعة واحدة (افصل بفاصلة أو سطر)
+          <input id="pSonsInput" class="input" type="text" placeholder="مثال: محمد، عبدالله، سالم" />
+        </label>
+        <label class="field">إضافة بنات دفعة واحدة (افصل بفاصلة أو سطر)
+          <input id="pDaughtersInput" class="input" type="text" placeholder="مثال: سارة، ريم، هدى" />
+        </label>
+      </div>
+
+      <datalist id="maleList"></datalist>
+      <datalist id="femaleList"></datalist>
+      <datalist id="peopleList"></datalist>
+
       <label class="field">نبذة / سيرة
         <textarea id="pBio" class="textarea" rows="3"></textarea>
       </label>
+
       <div id="modalLineage" class="lineage-pill"></div>
+      <div id="modalChildren" class="lineage-pill"></div>
+
       <div class="toolbar spread">
         <div class="toolbar-group">
-          <button type="submit" class="btn primary">حفظ</button>
-          <button type="button" id="btnDeletePerson" class="btn danger">حذف</button>
+          <button type="submit" class="btn primary admin-only">حفظ وتطبيق</button>
+          <button type="button" id="btnDeletePerson" class="btn danger admin-only">حذف</button>
         </div>
-        <button type="button" id="btnWhatsappReq" class="btn">في خطأ أو ناقص شي؟ (واتساب)</button>
+        <button type="button" id="btnWhatsappReq" class="btn">اقتراح تعديل عبر واتساب</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Toast / Undo Bar -->
   <div id="toast" class="toast hidden">
     <span id="toastText"></span>
     <button id="toastUndo" class="btn sm">تراجع</button>
   </div>
 
+  <script src="relationship.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
